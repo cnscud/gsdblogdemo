@@ -15,6 +15,7 @@ public class Post {
     private LocalDateTime publishedAt;
     private String description;
     private String markdownContent;
+    private Long viewCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -32,6 +33,8 @@ public class Post {
     public void setDescription(String description) { this.description = description; }
     public String getMarkdownContent() { return markdownContent; }
     public void setMarkdownContent(String markdownContent) { this.markdownContent = markdownContent; }
+    public Long getViewCount() { return viewCount; }
+    public void setViewCount(Long viewCount) { this.viewCount = viewCount; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

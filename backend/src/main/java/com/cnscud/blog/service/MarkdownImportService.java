@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MarkdownImportService {
 
-    public ImportResult importMarkdown(String filename, Map<String, Object> frontmatter, String markdownContent, Set<String> existingSlugs, Set<String> existingTitles) {
+    public ImportResult importMarkdown(String filename, Map<String, Object> frontmatter, String markdownContent, Set<String> existingSlugs, Set<String> existingTitles, boolean publishOnImport, boolean autoCreateCategories) {
         String slug = filename;
         String title = stringValue(frontmatter.get("title"));
         String author = stringValue(frontmatter.get("author"));
@@ -48,7 +48,9 @@ public class MarkdownImportService {
                     "description", description,
                     "categories", categories,
                     "tags", tags,
-                    "markdownContent", markdownContent
+                    "markdownContent", markdownContent,
+                    "status", publishOnImport ? "published" : "draft",
+                    "autoCreateCategories", autoCreateCategories
                 )
             );
         }
@@ -67,7 +69,9 @@ public class MarkdownImportService {
                 "description", description,
                 "categories", categories,
                 "tags", tags,
-                "markdownContent", markdownContent
+                "markdownContent", markdownContent,
+                "status", publishOnImport ? "published" : "draft",
+                "autoCreateCategories", autoCreateCategories
             )
         );
     }

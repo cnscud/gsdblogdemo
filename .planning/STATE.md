@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: phase_01_baseline_complete
-stopped_at: Phase 01 finalized and ready to hand off to Phase 02
-last_updated: "2026-05-10T09:50:00.000Z"
-last_activity: 2026-05-10 -- Finalized Phase 01 runtime-verified foundation and prepared next-step handoff
+status: phase_04_baseline_complete
+stopped_at: Phase 04 admin management and metrics executed to runtime-verified baseline
+last_updated: "2026-05-13T14:30:00+08:00"
+last_activity: 2026-05-13 -- Phase 04 executed through admin CRUD, settings, links, metrics and image upload baseline
 progress:
   total_phases: 5
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 20
-}}]}【อ่านข้อความเต็มanalysis to=multi_tool_use.parallel  qq的天天中彩票 山大发 to=functions.Edit  天天中彩票彩金 code  天天彩票中奖json{---
+  completed_phases: 4
+  total_plans: 12
+  completed_plans: 12
+  percent: 80
+---
 
 # Project State
 
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-10)
 
 **Core value:** 作者可以稳定、高效地发布和管理 Markdown 博文，读者可以清晰、顺畅地浏览文章内容。
-**Current focus:** Phase 01 — foundation-and-content-model (baseline complete, ready for Phase 02)
+**Current focus:** Phase 04 — admin-management-and-metrics (runtime verified baseline)
 
 ## Current Position
 
-Phase: 01 (foundation-and-content-model) — BASELINE COMPLETE
-Plan: 3 of 3
-Status: Phase 01 foundation delivered and runtime verified
-Last activity: 2026-05-10 -- Finalized Phase 01 runtime-verified foundation and prepared next-step handoff
+Phase: 04 (admin-management-and-metrics) — BASELINE COMPLETE
+Plan: 4 of 4
+Status: Phase 04 admin posts, settings, links, metrics wiring, image upload, and import baseline delivered
+Last activity: 2026-05-13 -- Finalized Phase 04 runtime-verified admin management and metrics baseline
 
-Progress: [██░░░░░░░░] 20%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -78,10 +78,9 @@ None yet.
 
 ### Blockers/Concerns
 
-- 富文本编辑器需要保证与 Markdown 存储格式兼容，避免内容漂移
-- 富文本编辑器需要保证与 Markdown 存储格式兼容，避免内容漂移
-- 本地图片上传虽然已确定按文章目录组织，但后续仍需明确访问路径和清理策略
-- 批量导入 Markdown 文件已明确基本规则，但后续仍需定义占位值格式与导入报告结构
+- 富文本编辑器仍留待 Phase 5，当前后台编辑体验仍以 Markdown 文本输入为主
+- 测试隔离从共享开发库迁出后已有改进，但后续若继续扩大后台测试范围，仍建议进一步收敛到更强隔离方案
+- 图片上传首版允许孤儿文件存在，后续如需治理可在后台资源管理中继续增强
 
 ## Deferred Items
 
@@ -91,11 +90,12 @@ Items acknowledged and carried forward from previous milestone close:
 |----------|------|--------|-------------|
 | Experience | 标签聚合浏览 | Deferred | 2026-05-10 |
 | Experience | 全文搜索 | Deferred | 2026-05-10 |
-| Publishing | 草稿/发布工作流 | Deferred | 2026-05-10 |
+| Publishing | 草稿/发布工作流增强 | Deferred | 2026-05-13 |
+| Editing | 富文本编辑器与双模式切换 | Deferred | 2026-05-13 |
 | SEO | 高级 SEO / OGP 自动化 | Deferred | 2026-05-10 |
 
 ## Session Continuity
 
-Last session: 2026-05-10 01:35
-Stopped at: Phase 1 UI-SPEC approved
-Resume file: .planning/phases/01-foundation-and-content-model/01-UI-SPEC.md
+Last session: 2026-05-13 14:30
+Stopped at: Phase 04 runtime verification completed
+Resume file: .planning/phases/04-admin-management-and-metrics/04-SUMMARY.md

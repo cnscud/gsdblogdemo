@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/admin/import")
+@RequestMapping("/api/internal/import")
 public class ImportController {
     private final MarkdownImportService markdownImportService;
 
@@ -28,7 +28,9 @@ public class ImportController {
             request.frontmatter(),
             request.markdownContent(),
             existingSlugs,
-            existingTitles
+            existingTitles,
+            false,
+            true
         );
     }
 

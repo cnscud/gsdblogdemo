@@ -8,12 +8,14 @@ create table if not exists admin_user (
 
 create table if not exists post (
     id bigint primary key auto_increment,
-    slug varchar(255) not null unique,
+    slug varchar(255) null unique,
     title varchar(255) not null,
     author varchar(128) not null,
-    published_at datetime not null,
+    status varchar(32) not null default 'draft',
+    published_at datetime null,
     description varchar(500) null,
     markdown_content longtext not null,
+    view_count bigint not null default 0,
     created_at datetime not null,
     updated_at datetime not null
 );
@@ -58,6 +60,8 @@ create table if not exists site_config (
     site_description varchar(500) null,
     about_post_id bigint null,
     custom_links_json json not null,
+    site_visit_count bigint not null default 0,
+    filing_text varchar(255) null,
     created_at datetime not null,
     updated_at datetime not null,
     constraint fk_site_config_about_post foreign key (about_post_id) references post(id)

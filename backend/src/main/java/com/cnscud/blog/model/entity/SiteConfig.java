@@ -13,6 +13,8 @@ public class SiteConfig {
     private String siteDescription;
     private Long aboutPostId;
     private String customLinksJson;
+    private Long siteVisitCount;
+    private String filingText;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -26,6 +28,10 @@ public class SiteConfig {
     public void setAboutPostId(Long aboutPostId) { this.aboutPostId = aboutPostId; }
     public String getCustomLinksJson() { return customLinksJson; }
     public void setCustomLinksJson(String customLinksJson) { this.customLinksJson = customLinksJson; }
+    public Long getSiteVisitCount() { return siteVisitCount; }
+    public void setSiteVisitCount(Long siteVisitCount) { this.siteVisitCount = siteVisitCount; }
+    public String getFilingText() { return filingText; }
+    public void setFilingText(String filingText) { this.filingText = filingText; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
