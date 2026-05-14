@@ -8,6 +8,7 @@ public record PublicSiteInfoDto(
     Long aboutPostId,
     long totalVisitCount,
     String filingText,
+    String filingUrl,
     List<PublicNavLinkDto> customLinks,
     PublicAboutDto about
 ) {

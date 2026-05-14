@@ -26,6 +26,7 @@ export interface PublicSiteInfo {
   aboutPostId: number | null;
   totalVisitCount: number;
   filingText: string;
+  filingUrl: string | null;
   customLinks: PublicNavLink[];
   about: PublicAbout | null;
 }

@@ -15,6 +15,7 @@ public class SiteConfig {
     private String customLinksJson;
     private Long siteVisitCount;
     private String filingText;
+    private String filingUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -32,6 +33,8 @@ public class SiteConfig {
     public void setSiteVisitCount(Long siteVisitCount) { this.siteVisitCount = siteVisitCount; }
     public String getFilingText() { return filingText; }
     public void setFilingText(String filingText) { this.filingText = filingText; }
+    public String getFilingUrl() { return filingUrl; }
+    public void setFilingUrl(String filingUrl) { this.filingUrl = filingUrl; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

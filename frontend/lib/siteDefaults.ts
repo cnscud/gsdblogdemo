@@ -6,6 +6,7 @@ export const defaultPublicSiteInfo: PublicSiteInfo = {
   aboutPostId: null,
   totalVisitCount: 0,
   filingText: '备案信息占位',
+  filingUrl: null,
   customLinks: [],
   about: null,
 };

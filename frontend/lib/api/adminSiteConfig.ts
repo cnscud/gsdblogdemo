@@ -11,6 +11,7 @@ export interface AdminSiteConfig {
   siteDescription: string | null;
   aboutPostId: number | null;
   filingText: string | null;
+  filingUrl: string | null;
   aboutReferenceInvalid: boolean;
   aboutOptions: AboutOption[];
 }
@@ -20,6 +21,7 @@ export interface AdminSiteConfigCommand {
   siteDescription: string | null;
   aboutPostId: number | null;
   filingText: string | null;
+  filingUrl: string | null;
 }
 
 export function fetchAdminSiteConfig() {

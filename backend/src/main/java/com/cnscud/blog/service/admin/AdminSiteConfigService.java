@@ -33,6 +33,7 @@ public class AdminSiteConfigService {
         config.setSiteDescription(command.siteDescription());
         config.setAboutPostId(command.aboutPostId());
         config.setFilingText(command.filingText());
+        config.setFilingUrl(command.filingUrl());
         config.setUpdatedAt(LocalDateTime.now());
         siteConfigMapper.updateById(config);
         return toResponse(siteConfigMapper.selectById(config.getId()));
@@ -40,18 +41,19 @@ public class AdminSiteConfigService {
 
     private SiteConfigResponse toResponse(SiteConfig config) {
         Post aboutPost = config.getAboutPostId() == null ? null : postMapper.selectById(config.getAboutPostId());
-        boolean invalid = aboutPost != null && aboutPost.getPublishedAt() == null;
+        boolean invalid = aboutPost != null && !"published".equalsIgnoreCase(aboutPost.getStatus());
         if (config.getAboutPostId() != null && aboutPost == null) {
             invalid = true;
         }
         List<AboutOption> options = postMapper.selectList(Wrappers.<Post>lambdaQuery().orderByDesc(Post::getUpdatedAt)).stream()
-            .map(post -> new AboutOption(post.getId(), post.getTitle(), post.getPublishedAt() == null ? "draft" : "published"))
+            .map(post -> new AboutOption(post.getId(), post.getTitle(), "published".equalsIgnoreCase(post.getStatus()) ? "published" : "draft"))
             .toList();
         return new SiteConfigResponse(
             config.getSiteName(),
             config.getSiteDescription(),
             config.getAboutPostId(),
             config.getFilingText(),
+            config.getFilingUrl(),
             invalid,
             options
         );
@@ -67,6 +69,7 @@ public class AdminSiteConfigService {
         created.setSiteDescription("记录数据库、工程实践与个人技术思考");
         created.setCustomLinksJson("[]");
         created.setFilingText("备案信息占位");
+        created.setFilingUrl(null);
         created.setSiteVisitCount(0L);
         created.setCreatedAt(LocalDateTime.now());
         created.setUpdatedAt(LocalDateTime.now());

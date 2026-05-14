@@ -31,7 +31,8 @@ public class AdminSiteConfigController {
         String siteName,
         String siteDescription,
         Long aboutPostId,
-        String filingText
+        String filingText,
+        String filingUrl
     ) {
     }
 
@@ -43,6 +44,7 @@ public class AdminSiteConfigController {
         String siteDescription,
         Long aboutPostId,
         String filingText,
+        String filingUrl,
         boolean aboutReferenceInvalid,
         List<AboutOption> aboutOptions
     ) {

@@ -12,6 +12,7 @@ export default function AdminSettingsPage() {
     siteDescription: '',
     aboutPostId: null,
     filingText: '',
+    filingUrl: '',
   });
   const [aboutOptions, setAboutOptions] = useState<{ id: number; title: string; status: 'draft' | 'published' }[]>([]);
   const [aboutReferenceInvalid, setAboutReferenceInvalid] = useState(false);
@@ -29,6 +30,7 @@ export default function AdminSettingsPage() {
         siteDescription: config.siteDescription ?? '',
         aboutPostId: config.aboutPostId,
         filingText: config.filingText ?? '',
+        filingUrl: config.filingUrl ?? '',
       });
       setAboutOptions(config.aboutOptions);
       setAboutReferenceInvalid(config.aboutReferenceInvalid);
@@ -50,6 +52,7 @@ export default function AdminSettingsPage() {
         siteName: form.siteName.trim(),
         siteDescription: form.siteDescription?.trim() ?? '',
         filingText: form.filingText?.trim() ?? '',
+        filingUrl: form.filingUrl?.trim() ?? '',
       });
       setAboutOptions(config.aboutOptions);
       setAboutReferenceInvalid(config.aboutReferenceInvalid);
@@ -99,6 +102,10 @@ export default function AdminSettingsPage() {
         <div className="admin-form-field">
           <label>备案文案</label>
           <input value={form.filingText ?? ''} onChange={(event) => setForm({ ...form, filingText: event.target.value })} />
+        </div>
+        <div className="admin-form-field">
+          <label>备案链接</label>
+          <input value={form.filingUrl ?? ''} onChange={(event) => setForm({ ...form, filingUrl: event.target.value })} placeholder="例如：https://beian.miit.gov.cn/" />
         </div>
       </section>
     </AdminShell>

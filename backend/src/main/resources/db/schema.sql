@@ -54,6 +54,7 @@ create table if not exists site_config (
     custom_links_json json not null,
     site_visit_count bigint not null default 0,
     filing_text varchar(255) null,
+    filing_url varchar(500) null,
     created_at datetime not null,
     updated_at datetime not null,
     constraint fk_site_config_about_post foreign key (about_post_id) references post(id)
