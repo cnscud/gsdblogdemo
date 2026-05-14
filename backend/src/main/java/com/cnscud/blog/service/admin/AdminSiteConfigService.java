@@ -39,7 +39,11 @@ public class AdminSiteConfigService {
     }
 
     private SiteConfigResponse toResponse(SiteConfig config) {
-        boolean invalid = config.getAboutPostId() != null && postMapper.selectById(config.getAboutPostId()) == null;
+        Post aboutPost = config.getAboutPostId() == null ? null : postMapper.selectById(config.getAboutPostId());
+        boolean invalid = aboutPost != null && aboutPost.getPublishedAt() == null;
+        if (config.getAboutPostId() != null && aboutPost == null) {
+            invalid = true;
+        }
         List<AboutOption> options = postMapper.selectList(Wrappers.<Post>lambdaQuery().orderByDesc(Post::getUpdatedAt)).stream()
             .map(post -> new AboutOption(post.getId(), post.getTitle(), post.getPublishedAt() == null ? "draft" : "published"))
             .toList();

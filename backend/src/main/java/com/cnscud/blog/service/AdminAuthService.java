@@ -5,8 +5,14 @@ import com.cnscud.blog.mapper.AdminUserMapper;
 import com.cnscud.blog.model.entity.AdminUser;
 import com.cnscud.blog.security.AdminSessionUser;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,6 +38,17 @@ public class AdminAuthService {
 
         AdminSessionUser sessionUser = new AdminSessionUser(adminUser.getId(), adminUser.getUsername());
         session.setAttribute(SESSION_KEY, sessionUser);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+            adminUser.getUsername(),
+            null,
+            List.of(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
         return Optional.of(sessionUser);
     }
 
@@ -45,6 +62,8 @@ public class AdminAuthService {
 
     public void logout(HttpSession session) {
         session.removeAttribute(SESSION_KEY);
+        session.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        SecurityContextHolder.clearContext();
         session.invalidate();
     }
 }

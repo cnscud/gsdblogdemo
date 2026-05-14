@@ -1,6 +1,6 @@
 export const metadata = {
-  title: '博客后台',
-  description: '数据库版本博客后台',
+  title: '数据库版本博客',
+  description: '记录数据库、工程实践与个人技术思考',
 };
 
 import './globals.css';
