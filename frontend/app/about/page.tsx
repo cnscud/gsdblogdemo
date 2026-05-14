@@ -1,8 +1,14 @@
 import { PublicNav } from '../../components/PublicNav';
 import { SiteFooter } from '../../components/SiteFooter';
 import { fetchAboutContent, fetchSiteInfo } from '../../lib/api/site';
+import { defaultPublicSiteInfo } from '../../lib/siteDefaults';
+import { buildPublicSiteMetadata } from '../../lib/siteMetadata';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata() {
+  return buildPublicSiteMetadata({ title: '关于' });
+}
 
 export default async function AboutPage() {
   const [site, aboutResponse] = await Promise.all([
@@ -10,15 +16,7 @@ export default async function AboutPage() {
     fetchAboutContent(),
   ]);
 
-  const safeSite = site ?? {
-    siteName: '数据库版本博客',
-    siteDescription: '记录数据库、工程实践与个人技术思考',
-    aboutPostId: null,
-    totalVisitCount: 0,
-    filingText: '备案信息占位',
-    customLinks: [],
-    about: null,
-  };
+  const safeSite = site ?? defaultPublicSiteInfo;
   const aboutTitle = safeSite.about?.title ?? '关于网站';
   const aboutSummary = safeSite.about?.summary ?? safeSite.siteDescription;
   const aboutContent = aboutResponse?.content?.trim() ?? '';

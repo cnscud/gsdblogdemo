@@ -1,23 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { login } from '../../../lib/api/auth';
 
 export default function AdminLoginPage() {
+  const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleLogin() {
     setError('');
     setLoading(true);
 
     try {
       const result = await login({ username, password });
       if (result.success) {
-        window.location.href = '/admin';
+        router.replace('/admin/posts');
         return;
       }
       setError('用户名或密码错误，请检查后重试。若连续失败，请确认管理员账号已初始化。');
@@ -32,11 +33,11 @@ export default function AdminLoginPage() {
   return (
     <main className="admin-login-page">
       <section className="admin-login-card">
-        <h1 style={{ fontSize: '28px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}>博客后台</h1>
+        <h1 style={{ fontSize: '28px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}>博客管理后台</h1>
         <p style={{ fontSize: '16px', lineHeight: 1.5, color: '#475569', margin: '16px 0 24px' }}>
-          使用管理员账号登录以进入后台。
+          使用管理员账号登录以进入博客管理后台。
         </p>
-        <form style={{ display: 'grid', gap: '16px' }} onSubmit={handleSubmit}>
+        <div style={{ display: 'grid', gap: '16px' }}>
           <label style={{ display: 'grid', gap: '8px', fontSize: '14px', fontWeight: 600 }}>
             用户名
             <input
@@ -75,8 +76,9 @@ export default function AdminLoginPage() {
             </div>
           ) : null}
           <button
-            type="submit"
+            type="button"
             disabled={loading}
+            onClick={handleLogin}
             style={{
               height: '44px',
               width: '100%',
@@ -92,7 +94,7 @@ export default function AdminLoginPage() {
           >
             {loading ? '登录中...' : '登录后台'}
           </button>
-        </form>
+        </div>
       </section>
     </main>
   );

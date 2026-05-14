@@ -5,8 +5,15 @@ import { SidebarFacets } from '../../../components/SidebarFacets';
 import { SiteFooter } from '../../../components/SiteFooter';
 import { fetchCategoryPosts } from '../../../lib/api/posts';
 import { fetchArchiveFacets, fetchCategoryFacets, fetchSiteInfo } from '../../../lib/api/site';
+import { defaultPublicSiteInfo } from '../../../lib/siteDefaults';
+import { buildPublicSiteMetadata } from '../../../lib/siteMetadata';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return buildPublicSiteMetadata({ title: `分类：${slug}` });
+}
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -17,14 +24,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     fetchCategoryPosts(slug),
   ]);
 
-  const safeSite = site ?? {
-    siteName: '数据库版本博客',
-    siteDescription: '记录数据库、工程实践与个人技术思考',
-    aboutPostId: 1,
-    totalVisitCount: 0,
-    filingText: '备案信息占位',
-    customLinks: [],
-  };
+  const safeSite = site ?? defaultPublicSiteInfo;
   const safeCategories = categories ?? [];
   const safeArchives = archives ?? [];
   const safePosts = posts ?? [];
@@ -42,7 +42,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
         <main className="page-layout">
           <aside className="sidebar">
-            <SidebarFacets title="分类" items={safeCategories} activeKey={slug} basePath="category" />
+            <SidebarFacets title="分类" items={safeCategories} activeKey={slug} basePath="category" includeAllItem />
             <SidebarFacets title="年份归档" items={safeArchives} basePath="archive" />
           </aside>
 

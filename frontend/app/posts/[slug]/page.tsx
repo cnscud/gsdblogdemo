@@ -5,16 +5,23 @@ import { PublicNav } from '../../../components/PublicNav';
 import { SiteFooter } from '../../../components/SiteFooter';
 import { fetchPostDetail } from '../../../lib/api/posts';
 import { fetchSiteInfo, type PublicSiteInfo } from '../../../lib/api/site';
+import { buildPublicSiteMetadata } from '../../../lib/siteMetadata';
+import { defaultPublicSiteInfo } from '../../../lib/siteDefaults';
 
-const fallbackSite: PublicSiteInfo = {
-  siteName: '数据库版本博客',
-  siteDescription: '记录数据库、工程实践与个人技术思考',
-  aboutPostId: null,
-  totalVisitCount: 0,
-  filingText: '备案信息占位',
-  customLinks: [],
-  about: null,
-};
+const fallbackSite: PublicSiteInfo = defaultPublicSiteInfo;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  try {
+    const detail = await fetchPostDetail(slug);
+    return buildPublicSiteMetadata({
+      title: detail.title,
+      description: detail.description,
+    });
+  } catch {
+    return buildPublicSiteMetadata({ title: '文章详情' });
+  }
+}
 
 export const dynamic = 'force-dynamic';
 

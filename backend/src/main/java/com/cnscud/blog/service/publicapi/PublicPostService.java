@@ -112,6 +112,10 @@ public class PublicPostService {
             return null;
         }
 
+        postMapper.incrementViewCount(post.getId());
+        long nextViewCount = (post.getViewCount() == null ? 0L : post.getViewCount()) + 1;
+        post.setViewCount(nextViewCount);
+
         Map<Long, List<String>> categoryMap = buildCategoryListMap(List.of(post.getId()));
         Map<Long, List<String>> tagMap = buildTagMap(List.of(post.getId()));
         List<Post> orderedPosts = postMapper.selectList(
@@ -138,7 +142,7 @@ public class PublicPostService {
             resolveSummary(post),
             post.getAuthor(),
             post.getPublishedAt(),
-            post.getViewCount() == null ? 0L : post.getViewCount(),
+            nextViewCount,
             categoryMap.getOrDefault(post.getId(), List.of()),
             tagMap.getOrDefault(post.getId(), List.of()),
             post.getMarkdownContent(),

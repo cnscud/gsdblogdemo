@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { AdminLoadingShell, AdminNoticeBanner, AdminShell } from '../components';
+import { useAdminNotice } from '../useAdminNotice';
+import { useAdminSession } from '../useAdminSession';
 import { createAdminPost, fetchAdminPost, type AdminPostCommand, updateAdminPost } from '../../../lib/api/adminPosts';
-import { fetchCurrentSession } from '../../../lib/api/auth';
 
 const emptyForm: AdminPostCommand = {
   slug: '',
@@ -21,113 +23,185 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [form, setForm] = useState<AdminPostCommand>(emptyForm);
-  const [ready, setReady] = useState(false);
+  const [submitting, setSubmitting] = useState<null | 'draft' | 'published'>(null);
+  const { notice, showError, showSuccess } = useAdminNotice();
+  const { ready } = useAdminSession();
   const title = useMemo(() => (mode === 'create' ? '新建文章' : '编辑文章'), [mode]);
 
   useEffect(() => {
-    fetchCurrentSession()
-      .then((result) => {
-        if (!result.authenticated) {
-          window.location.href = '/admin/login';
-          return;
-        }
-        if (mode === 'edit' && params?.id) {
-          return fetchAdminPost(params.id).then((post) => {
-            setForm({
-              slug: post.slug,
-              title: post.title,
-              description: post.description,
-              author: post.author,
-              status: post.status,
-              categories: post.categories,
-              tags: post.tags,
-              markdownContent: post.markdownContent,
-            });
-            setReady(true);
-          });
-        }
-        setReady(true);
-      })
-      .catch(() => {
-        window.location.href = '/admin/login';
+    if (!ready || mode !== 'edit' || !params?.id) {
+      return;
+    }
+    fetchAdminPost(params.id).then((post) => {
+      setForm({
+        slug: post.slug,
+        title: post.title,
+        description: post.description,
+        author: post.author,
+        status: post.status,
+        categories: post.categories,
+        tags: post.tags,
+        markdownContent: post.markdownContent,
       });
-  }, [mode, params?.id]);
+    });
+  }, [mode, params?.id, ready]);
 
   async function submit(status: 'draft' | 'published') {
-    const payload = { ...form, status };
-    if (mode === 'create') {
-      await createAdminPost(payload);
-    } else if (params?.id) {
-      await updateAdminPost(params.id, payload);
+    if (submitting) {
+      return;
     }
-    router.push('/admin/posts');
+
+    const normalizedTitle = form.title.trim();
+    const normalizedSlug = form.slug?.trim() ?? '';
+    const normalizedDescription = form.description?.trim() ?? '';
+    const normalizedAuthor = form.author.trim();
+    const normalizedMarkdown = form.markdownContent.trim();
+
+    if (!normalizedTitle) {
+      showError('文章标题不能为空。');
+      return;
+    }
+
+    if (!normalizedAuthor) {
+      showError('作者不能为空。');
+      return;
+    }
+
+    if (!normalizedMarkdown) {
+      showError('Markdown 正文不能为空。');
+      return;
+    }
+
+    if (normalizedSlug && !isValidSlug(normalizedSlug)) {
+      showError('Slug 只能包含小写字母、数字和连字符。');
+      return;
+    }
+
+    const payload = {
+      ...form,
+      title: normalizedTitle,
+      slug: normalizedSlug || null,
+      description: normalizedDescription || null,
+      author: normalizedAuthor,
+      markdownContent: normalizedMarkdown,
+      status,
+    };
+
+    setSubmitting(status);
+    try {
+      if (mode === 'create') {
+        await createAdminPost(payload);
+        showSuccess(status === 'published' ? '文章已发布。' : '文章已转为草稿。');
+      } else if (params?.id) {
+        await updateAdminPost(params.id, payload);
+        showSuccess(status === 'published' ? '文章已更新并发布。' : '文章已转为草稿。');
+      }
+      router.push('/admin/posts');
+    } catch {
+      showError(status === 'published' ? '发布文章失败，请稍后重试。' : '转为草稿失败，请稍后重试。');
+      setSubmitting(null);
+    }
+  }
+
+  function handleSlugChange(value: string) {
+    setForm({
+      ...form,
+      slug: value.toLowerCase().replace(/\s+/g, '-'),
+    });
+  }
+
+  function handleTitleChange(value: string) {
+    setForm({ ...form, title: value });
+  }
+
+  function handleDescriptionChange(value: string) {
+    setForm({ ...form, description: value });
+  }
+
+  function handleAuthorChange(value: string) {
+    setForm({ ...form, author: value });
+  }
+
+  function handleMarkdownChange(value: string) {
+    setForm({ ...form, markdownContent: value });
+  }
+
+  function handleCategoriesChange(value: string) {
+    setForm({ ...form, categories: splitList(value) });
+  }
+
+  function handleTagsChange(value: string) {
+    setForm({ ...form, tags: splitList(value) });
   }
 
   if (!ready) {
-    return <main className="admin-shell"><section className="admin-shell-main"><p>加载中...</p></section></main>;
+    return <AdminLoadingShell />;
   }
 
   return (
-    <main className="admin-shell">
-      <header className="admin-shell-header">
-        <strong>博客后台</strong>
-        <div className="admin-header-actions"><Link href="/admin/posts">返回列表</Link></div>
-      </header>
-      <section className="admin-shell-main admin-page-stack">
-        <div className="admin-page-heading">
-          <div>
-            <h1>{title}</h1>
-            <p>在这里编辑 Markdown 正文，并决定保存草稿还是发布。</p>
+    <AdminShell nav={[{ href: '/admin/posts', label: '文章管理' }, { href: '/admin/categories', label: '分类管理' }, { href: '/admin/settings', label: '站点配置' }, { href: '/admin/links', label: '自定义链接' }, { href: '/admin/images', label: '图片资源' }]}>
+      <div className="admin-page-heading">
+        <div>
+          <h1>{title}</h1>
+          <p>在这里编辑 Markdown 正文，并决定保存草稿还是发布。</p>
+        </div>
+        <div className="admin-inline-actions">
+          <button type="button" className="admin-secondary-action" onClick={() => submit('draft')} disabled={submitting !== null}>{submitting === 'draft' ? '处理中...' : '转为草稿'}</button>
+          <button type="button" className="admin-primary-action-button" onClick={() => submit('published')} disabled={submitting !== null}>{submitting === 'published' ? '发布中...' : '发布文章'}</button>
+        </div>
+      </div>
+
+      {notice ? <AdminNoticeBanner tone={notice.tone} message={notice.message} /> : null}
+
+      <section className="admin-editor-layout">
+        <div className="admin-card admin-editor-main">
+          <div className="admin-form-field">
+            <label>标题</label>
+            <input value={form.title} onChange={(event) => handleTitleChange(event.target.value)} placeholder="请输入文章标题" />
           </div>
-          <div className="admin-inline-actions">
-            <button type="button" className="admin-secondary-action" onClick={() => submit('draft')}>保存草稿</button>
-            <button type="button" className="admin-primary-action-button" onClick={() => submit('published')}>发布文章</button>
+          <div className="admin-form-field">
+            <label>描述</label>
+            <textarea rows={3} value={form.description ?? ''} onChange={(event) => handleDescriptionChange(event.target.value)} placeholder="请输入摘要，前台列表会优先展示这里的内容" />
+          </div>
+          <div className="admin-form-grid">
+            <div className="admin-form-field">
+              <label>分类（逗号分隔）</label>
+              <input value={form.categories.join(', ')} onChange={(event) => handleCategoriesChange(event.target.value)} placeholder="例如：MySQL, Spring Boot" />
+            </div>
+            <div className="admin-form-field">
+              <label>标签（逗号分隔）</label>
+              <input value={form.tags.join(', ')} onChange={(event) => handleTagsChange(event.target.value)} placeholder="例如：索引, 调优" />
+            </div>
+          </div>
+          <div className="admin-form-field">
+            <label>Markdown 正文</label>
+            <textarea className="admin-markdown-editor" value={form.markdownContent} onChange={(event) => handleMarkdownChange(event.target.value)} placeholder="# 在这里开始写正文" />
           </div>
         </div>
 
-        <section className="admin-editor-layout">
-          <div className="admin-card admin-editor-main">
-            <div className="admin-form-field">
-              <label>标题</label>
-              <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
-            </div>
-            <div className="admin-form-field">
-              <label>描述</label>
-              <textarea rows={3} value={form.description ?? ''} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-            </div>
-            <div className="admin-form-grid">
-              <div className="admin-form-field">
-                <label>分类（逗号分隔）</label>
-                <input value={form.categories.join(', ')} onChange={(event) => setForm({ ...form, categories: splitList(event.target.value) })} />
-              </div>
-              <div className="admin-form-field">
-                <label>标签（逗号分隔）</label>
-                <input value={form.tags.join(', ')} onChange={(event) => setForm({ ...form, tags: splitList(event.target.value) })} />
-              </div>
-            </div>
-            <div className="admin-form-field">
-              <label>Markdown 正文</label>
-              <textarea className="admin-markdown-editor" value={form.markdownContent} onChange={(event) => setForm({ ...form, markdownContent: event.target.value })} />
-            </div>
+        <aside className="admin-card admin-editor-sidebar">
+          <div className="admin-form-field">
+            <label>Slug</label>
+            <input value={form.slug ?? ''} onChange={(event) => handleSlugChange(event.target.value)} placeholder="例如：mysql-index-notes" />
+            <div className="admin-table-subtle">仅允许小写字母、数字和连字符，留空时由后端处理。</div>
           </div>
-
-          <aside className="admin-card admin-editor-sidebar">
-            <div className="admin-form-field">
-              <label>Slug</label>
-              <input value={form.slug ?? ''} onChange={(event) => setForm({ ...form, slug: event.target.value })} />
-            </div>
-            <div className="admin-form-field">
-              <label>作者</label>
-              <input value={form.author} onChange={(event) => setForm({ ...form, author: event.target.value })} />
-            </div>
-            <div className="admin-helper-box">图片能力与资源选择将在后续计划接入；当前编辑页先保持 Markdown 纯文本闭环。</div>
-          </aside>
-        </section>
+          <div className="admin-form-field">
+            <label>作者</label>
+            <input value={form.author} onChange={(event) => handleAuthorChange(event.target.value)} placeholder="请输入作者名" />
+          </div>
+          <div className="admin-helper-box">
+            图片可通过 <Link href="/admin/images">图片资源页</Link> 上传并复制 Markdown 片段，再粘贴到正文中。
+          </div>
+        </aside>
       </section>
-    </main>
+    </AdminShell>
   );
 }
 
 function splitList(input: string) {
   return input.split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+function isValidSlug(value: string) {
+  return /^[a-z0-9-]+$/.test(value);
 }

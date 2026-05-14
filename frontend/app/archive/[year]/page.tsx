@@ -5,8 +5,15 @@ import { SidebarFacets } from '../../../components/SidebarFacets';
 import { SiteFooter } from '../../../components/SiteFooter';
 import { fetchArchivePosts } from '../../../lib/api/posts';
 import { fetchArchiveFacets, fetchCategoryFacets, fetchSiteInfo } from '../../../lib/api/site';
+import { defaultPublicSiteInfo } from '../../../lib/siteDefaults';
+import { buildPublicSiteMetadata } from '../../../lib/siteMetadata';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ year: string }> }) {
+  const { year } = await params;
+  return buildPublicSiteMetadata({ title: `${year} 年归档` });
+}
 
 export default async function ArchivePage({ params }: { params: Promise<{ year: string }> }) {
   const { year } = await params;
@@ -17,14 +24,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ year: 
     fetchArchivePosts(year),
   ]);
 
-  const safeSite = site ?? {
-    siteName: '数据库版本博客',
-    siteDescription: '记录数据库、工程实践与个人技术思考',
-    aboutPostId: 1,
-    totalVisitCount: 0,
-    filingText: '备案信息占位',
-    customLinks: [],
-  };
+  const safeSite = site ?? defaultPublicSiteInfo;
   const safeCategories = categories ?? [];
   const safeArchives = archives ?? [];
   const safePosts = posts ?? [];
@@ -42,7 +42,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ year: 
 
         <main className="page-layout">
           <aside className="sidebar">
-            <SidebarFacets title="分类" items={safeCategories} basePath="category" />
+            <SidebarFacets title="分类" items={safeCategories} basePath="category" includeAllItem />
             <SidebarFacets title="年份归档" items={safeArchives} activeKey={year} basePath="archive" />
           </aside>
 

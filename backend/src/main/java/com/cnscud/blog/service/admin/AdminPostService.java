@@ -97,7 +97,18 @@ public class AdminPostService {
         validateCommand(command, id);
         applyCommand(post, command);
         post.setUpdatedAt(LocalDateTime.now());
-        postMapper.updateById(post);
+        postMapper.update(
+            null,
+            Wrappers.<Post>lambdaUpdate()
+                .eq(Post::getId, id)
+                .set(Post::getSlug, post.getSlug())
+                .set(Post::getTitle, post.getTitle())
+                .set(Post::getDescription, post.getDescription())
+                .set(Post::getAuthor, post.getAuthor())
+                .set(Post::getMarkdownContent, post.getMarkdownContent())
+                .set(Post::getPublishedAt, post.getPublishedAt())
+                .set(Post::getUpdatedAt, post.getUpdatedAt())
+        );
         syncCategories(id, command.categories());
         syncTags(id, command.tags());
         return toDetail(postMapper.selectById(id));

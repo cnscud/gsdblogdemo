@@ -52,6 +52,10 @@ public class PublicSiteService {
         SiteConfig config = siteConfigMapper.selectOne(
             Wrappers.<SiteConfig>lambdaQuery().orderByDesc(SiteConfig::getId).last("LIMIT 1")
         );
+        if (config != null) {
+            siteConfigMapper.incrementSiteVisitCount(config.getId());
+            config.setSiteVisitCount((config.getSiteVisitCount() == null ? 0L : config.getSiteVisitCount()) + 1);
+        }
         Post aboutPost = config == null ? null : publicPostService.getPublishedPostById(config.getAboutPostId());
 
         return new PublicSiteInfoDto(
