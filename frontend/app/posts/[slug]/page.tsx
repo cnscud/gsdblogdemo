@@ -102,7 +102,7 @@ function renderUnavailableShell(site: PublicSiteInfo) {
       </div>
 
       <div className="public-page-footer">
-        <SiteFooter totalVisitCount={site.totalVisitCount} filingText={site.filingText} />
+        <SiteFooter totalVisitCount={site.totalVisitCount} filingText={site.filingText} filingUrl={site.filingUrl} />
       </div>
     </div>
   );
@@ -183,7 +183,7 @@ export default async function PostDetailPage({ params }: { params: Promise<{ slu
       </div>
 
       <div className="public-page-footer">
-        <SiteFooter totalVisitCount={site.totalVisitCount} filingText={site.filingText} />
+        <SiteFooter totalVisitCount={site.totalVisitCount} filingText={site.filingText} filingUrl={site.filingUrl} />
       </div>
     </div>
   );

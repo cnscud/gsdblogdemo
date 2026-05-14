@@ -100,6 +100,7 @@ public class AdminPostService {
                 .set(Post::getTitle, post.getTitle())
                 .set(Post::getDescription, post.getDescription())
                 .set(Post::getAuthor, post.getAuthor())
+                .set(Post::getStatus, post.getStatus())
                 .set(Post::getMarkdownContent, post.getMarkdownContent())
                 .set(Post::getPublishedAt, post.getPublishedAt())
                 .set(Post::getUpdatedAt, post.getUpdatedAt())
@@ -148,6 +149,7 @@ public class AdminPostService {
         post.setDescription(blankToNull(command.description()));
         post.setAuthor(blankToDefault(command.author(), "admin"));
         post.setMarkdownContent(blankToDefault(command.markdownContent(), ""));
+        post.setStatus(status);
         post.setPublishedAt(status.equals("published") ? defaultPublishedAt(post.getPublishedAt()) : null);
     }
 
@@ -245,7 +247,7 @@ public class AdminPostService {
     }
 
     private String resolveStatus(Post post) {
-        return post.getPublishedAt() == null ? "draft" : "published";
+        return normalizeStatus(post.getStatus());
     }
 
     private String normalizeStatus(String status) {

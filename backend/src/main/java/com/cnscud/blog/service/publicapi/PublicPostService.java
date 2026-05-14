@@ -72,7 +72,7 @@ public class PublicPostService {
             LocalDateTime end = start.plusYears(1);
             List<Post> posts = postMapper.selectList(
                 Wrappers.<Post>lambdaQuery()
-                    .isNotNull(Post::getPublishedAt)
+                    .eq(Post::getStatus, "published")
                     .ge(Post::getPublishedAt, start)
                     .lt(Post::getPublishedAt, end)
                     .orderByDesc(Post::getPublishedAt)
@@ -91,7 +91,7 @@ public class PublicPostService {
         return postMapper.selectOne(
             Wrappers.<Post>lambdaQuery()
                 .eq(Post::getId, id)
-                .isNotNull(Post::getPublishedAt)
+                .eq(Post::getStatus, "published")
                 .last("LIMIT 1")
         );
     }
@@ -100,7 +100,7 @@ public class PublicPostService {
         Post post = postMapper.selectOne(
             Wrappers.<Post>lambdaQuery()
                 .eq(Post::getSlug, slug)
-                .isNotNull(Post::getPublishedAt)
+                .eq(Post::getStatus, "published")
                 .last("LIMIT 1")
         );
         if (post == null) {
@@ -115,7 +115,7 @@ public class PublicPostService {
         Map<Long, List<String>> tagMap = buildTagMap(List.of(post.getId()));
         List<Post> orderedPosts = postMapper.selectList(
             Wrappers.<Post>lambdaQuery()
-                .isNotNull(Post::getPublishedAt)
+                .eq(Post::getStatus, "published")
                 .orderByDesc(Post::getPublishedAt)
                 .orderByDesc(Post::getId)
         );
@@ -149,7 +149,7 @@ public class PublicPostService {
     private List<Post> fetchPublishedPosts(int page, int size) {
         List<Post> posts = postMapper.selectList(
             Wrappers.<Post>lambdaQuery()
-                .isNotNull(Post::getPublishedAt)
+                .eq(Post::getStatus, "published")
                 .orderByDesc(Post::getPublishedAt)
                 .orderByDesc(Post::getId)
         );
@@ -160,7 +160,7 @@ public class PublicPostService {
         List<Post> posts = postMapper.selectList(
             Wrappers.<Post>lambdaQuery()
                 .in(Post::getId, postIds)
-                .isNotNull(Post::getPublishedAt)
+                .eq(Post::getStatus, "published")
                 .orderByDesc(Post::getPublishedAt)
                 .orderByDesc(Post::getId)
         );

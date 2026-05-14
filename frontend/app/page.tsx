@@ -54,7 +54,7 @@ export default async function HomePage() {
       </div>
 
       <div className="public-page-footer">
-        <SiteFooter totalVisitCount={safeSite.totalVisitCount} filingText={safeSite.filingText} />
+        <SiteFooter totalVisitCount={safeSite.totalVisitCount} filingText={safeSite.filingText} filingUrl={safeSite.filingUrl} />
       </div>
     </div>
   );

@@ -57,7 +57,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ year: 
       </div>
 
       <div className="public-page-footer">
-        <SiteFooter totalVisitCount={safeSite.totalVisitCount} filingText={safeSite.filingText} />
+        <SiteFooter totalVisitCount={safeSite.totalVisitCount} filingText={safeSite.filingText} filingUrl={safeSite.filingUrl} />
       </div>
     </div>
   );

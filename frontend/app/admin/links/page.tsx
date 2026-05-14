@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminLoadingShell, AdminNoticeBanner, AdminShell } from '../components';
 import { useAdminNotice } from '../useAdminNotice';
 import { useAdminSession } from '../useAdminSession';
 import { fetchAdminLinks, type AdminLinkItem, updateAdminLinks } from '../../../lib/api/adminLinks';
 
+type EditableAdminLinkItem = AdminLinkItem & { localId: number };
+
 export default function AdminLinksPage() {
-  const [links, setLinks] = useState<AdminLinkItem[]>([]);
+  const [links, setLinks] = useState<EditableAdminLinkItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const nextLocalIdRef = useRef(1);
   const { notice, showError, showSuccess } = useAdminNotice();
   const { ready } = useAdminSession();
 
@@ -16,11 +19,16 @@ export default function AdminLinksPage() {
     if (!ready) {
       return;
     }
-    fetchAdminLinks().then(setLinks);
+    fetchAdminLinks().then((items) => {
+      setLinks(items.map((item) => ({ ...item, localId: nextLocalIdRef.current++ })));
+    });
   }, [ready]);
 
   function addRow() {
-    setLinks((current) => [...current, { label: '', url: '', sortOrder: current.length + 1, openInNewTab: true }]);
+    setLinks((current) => [
+      ...current,
+      { localId: nextLocalIdRef.current++, label: '', url: '', sortOrder: current.length + 1, openInNewTab: true },
+    ]);
   }
 
   function updateRow(index: number, patch: Partial<AdminLinkItem>) {
@@ -69,8 +77,8 @@ export default function AdminLinksPage() {
 
     setSaving(true);
     try {
-      const saved = await updateAdminLinks(normalizedLinks);
-      setLinks(saved);
+      const saved = await updateAdminLinks(normalizedLinks.map(({ localId, ...link }) => link));
+      setLinks(saved.map((item) => ({ ...item, localId: nextLocalIdRef.current++ })));
       showSuccess('自定义链接已保存。');
     } catch {
       showError('保存自定义链接失败，请稍后重试。');
@@ -100,7 +108,7 @@ export default function AdminLinksPage() {
 
       <section className="admin-card admin-form-stack">
         {links.map((link, index) => (
-          <div key={`${index}-${link.label}`} className="admin-link-row">
+          <div key={link.localId} className="admin-link-row">
             <div className="admin-form-grid admin-link-grid">
               <div className="admin-form-field"><label>名称</label><input value={link.label} onChange={(event) => updateRow(index, { label: event.target.value })} /></div>
               <div className="admin-form-field"><label>URL</label><input value={link.url} onChange={(event) => updateRow(index, { url: event.target.value })} /></div>

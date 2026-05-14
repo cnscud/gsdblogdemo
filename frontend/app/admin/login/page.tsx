@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '../../../lib/api/auth';
 
@@ -12,6 +12,10 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
+    if (loading) {
+      return;
+    }
+
     setError('');
     setLoading(true);
 
@@ -30,6 +34,11 @@ export default function AdminLoginPage() {
     }
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void handleLogin();
+  }
+
   return (
     <main className="admin-login-page">
       <section className="admin-login-card">
@@ -37,7 +46,7 @@ export default function AdminLoginPage() {
         <p style={{ fontSize: '16px', lineHeight: 1.5, color: '#475569', margin: '16px 0 24px' }}>
           使用管理员账号登录以进入博客管理后台。
         </p>
-        <div style={{ display: 'grid', gap: '16px' }}>
+        <form style={{ display: 'grid', gap: '16px' }} onSubmit={handleSubmit}>
           <label style={{ display: 'grid', gap: '8px', fontSize: '14px', fontWeight: 600 }}>
             用户名
             <input
@@ -76,9 +85,8 @@ export default function AdminLoginPage() {
             </div>
           ) : null}
           <button
-            type="button"
+            type="submit"
             disabled={loading}
-            onClick={handleLogin}
             style={{
               height: '44px',
               width: '100%',
@@ -94,7 +102,7 @@ export default function AdminLoginPage() {
           >
             {loading ? '登录中...' : '登录后台'}
           </button>
-        </div>
+        </form>
       </section>
     </main>
   );

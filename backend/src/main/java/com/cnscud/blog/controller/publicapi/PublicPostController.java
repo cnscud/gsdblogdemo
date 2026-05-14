@@ -40,14 +40,18 @@ public class PublicPostController {
 
     @GetMapping("/archive/{year}")
     public List<PublicPostListItemDto> archivePosts(
-        @PathVariable int year,
+        @PathVariable String year,
         @RequestParam(defaultValue = "1") int page,
         @RequestParam(defaultValue = "15") int size
     ) {
-        if (year < 1970 || year > 9999) {
+        if (!year.matches("\\d{4}")) {
             return List.of();
         }
-        return publicPostService.getPostsByYear(year, sanitizePage(page), sanitizeSize(size));
+        int parsedYear = Integer.parseInt(year);
+        if (parsedYear < 1970 || parsedYear > 9999) {
+            return List.of();
+        }
+        return publicPostService.getPostsByYear(parsedYear, sanitizePage(page), sanitizeSize(size));
     }
 
     @GetMapping("/{slug}")

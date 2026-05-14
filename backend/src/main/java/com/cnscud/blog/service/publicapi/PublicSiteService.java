@@ -64,6 +64,7 @@ public class PublicSiteService {
             config == null ? null : config.getAboutPostId(),
             config == null || config.getSiteVisitCount() == null ? 0L : config.getSiteVisitCount(),
             config == null || isBlank(config.getFilingText()) ? "备案信息占位" : config.getFilingText(),
+            config == null || isBlank(config.getFilingUrl()) ? null : config.getFilingUrl(),
             parseCustomLinks(config == null ? null : config.getCustomLinksJson()),
             aboutPost == null ? null : new PublicAboutDto(
                 aboutPost.getId(),
@@ -76,7 +77,7 @@ public class PublicSiteService {
 
     public List<PublicFacetItemDto> getCategoryFacets() {
         List<Post> posts = postMapper.selectList(
-            Wrappers.<Post>lambdaQuery().isNotNull(Post::getPublishedAt)
+            Wrappers.<Post>lambdaQuery().eq(Post::getStatus, "published")
         );
         if (posts.isEmpty()) {
             return List.of();

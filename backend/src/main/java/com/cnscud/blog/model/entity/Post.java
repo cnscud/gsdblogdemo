@@ -12,6 +12,7 @@ public class Post {
     private String slug;
     private String title;
     private String author;
+    private String status;
     private LocalDateTime publishedAt;
     private String description;
     private String markdownContent;
@@ -27,6 +28,8 @@ public class Post {
     public void setTitle(String title) { this.title = title; }
     public String getAuthor() { return author; }
     public void setAuthor(String author) { this.author = author; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
     public LocalDateTime getPublishedAt() { return publishedAt; }
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
     public String getDescription() { return description; }
