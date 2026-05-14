@@ -6,7 +6,6 @@ import com.cnscud.blog.mapper.CategoryMapper;
 import com.cnscud.blog.mapper.PostCategoryMapper;
 import com.cnscud.blog.mapper.PostMapper;
 import com.cnscud.blog.mapper.PostTagMapper;
-import com.cnscud.blog.mapper.TagMapper;
 import com.cnscud.blog.model.dto.publicapi.PublicAdjacentPostDto;
 import com.cnscud.blog.model.dto.publicapi.PublicPostDetailDto;
 import com.cnscud.blog.model.dto.publicapi.PublicPostListItemDto;
@@ -14,7 +13,6 @@ import com.cnscud.blog.model.entity.Category;
 import com.cnscud.blog.model.entity.Post;
 import com.cnscud.blog.model.entity.PostCategory;
 import com.cnscud.blog.model.entity.PostTag;
-import com.cnscud.blog.model.entity.Tag;
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -33,20 +31,17 @@ public class PublicPostService {
     private final PostCategoryMapper postCategoryMapper;
     private final CategoryMapper categoryMapper;
     private final PostTagMapper postTagMapper;
-    private final TagMapper tagMapper;
 
     public PublicPostService(
         PostMapper postMapper,
         PostCategoryMapper postCategoryMapper,
         CategoryMapper categoryMapper,
-        PostTagMapper postTagMapper,
-        TagMapper tagMapper
+        PostTagMapper postTagMapper
     ) {
         this.postMapper = postMapper;
         this.postCategoryMapper = postCategoryMapper;
         this.categoryMapper = categoryMapper;
         this.postTagMapper = postTagMapper;
-        this.tagMapper = tagMapper;
     }
 
     public List<PublicPostListItemDto> getHomePosts(int page, int size) {
@@ -236,18 +231,13 @@ public class PublicPostService {
             return Collections.emptyMap();
         }
 
-        Set<Long> tagIds = relations.stream().map(PostTag::getTagId).collect(Collectors.toSet());
-        Map<Long, String> tagNames = tagMapper.selectList(
-            Wrappers.<Tag>lambdaQuery().in(Tag::getId, tagIds)
-        ).stream().collect(Collectors.toMap(Tag::getId, Tag::getName));
-
         return relations.stream()
             .sorted(Comparator.comparing(PostTag::getId))
             .collect(Collectors.groupingBy(
                 PostTag::getPostId,
                 LinkedHashMap::new,
                 Collectors.mapping(
-                    relation -> tagNames.get(relation.getTagId()),
+                    PostTag::getTagName,
                     Collectors.filtering(Objects::nonNull, Collectors.toList())
                 )
             ));

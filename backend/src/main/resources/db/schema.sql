@@ -28,14 +28,6 @@ create table if not exists category (
     updated_at datetime not null
 );
 
-create table if not exists tag (
-    id bigint primary key auto_increment,
-    name varchar(128) not null,
-    slug varchar(128) not null unique,
-    created_at datetime not null,
-    updated_at datetime not null
-);
-
 create table if not exists post_category (
     id bigint primary key auto_increment,
     post_id bigint not null,
@@ -48,10 +40,10 @@ create table if not exists post_category (
 create table if not exists post_tag (
     id bigint primary key auto_increment,
     post_id bigint not null,
-    tag_id bigint not null,
-    unique key uk_post_tag (post_id, tag_id),
-    constraint fk_post_tag_post foreign key (post_id) references post(id),
-    constraint fk_post_tag_tag foreign key (tag_id) references tag(id)
+    tag_name varchar(128) not null,
+    created_at datetime not null,
+    unique key uk_post_tag (post_id, tag_name),
+    constraint fk_post_tag_post foreign key (post_id) references post(id)
 );
 
 create table if not exists site_config (

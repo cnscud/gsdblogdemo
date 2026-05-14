@@ -6,14 +6,12 @@ import com.cnscud.blog.mapper.CategoryMapper;
 import com.cnscud.blog.mapper.PostCategoryMapper;
 import com.cnscud.blog.mapper.PostMapper;
 import com.cnscud.blog.mapper.PostTagMapper;
-import com.cnscud.blog.mapper.TagMapper;
 import com.cnscud.blog.model.dto.admin.AdminPostDetailDto;
 import com.cnscud.blog.model.dto.admin.AdminPostListItemDto;
 import com.cnscud.blog.model.entity.Category;
 import com.cnscud.blog.model.entity.Post;
 import com.cnscud.blog.model.entity.PostCategory;
 import com.cnscud.blog.model.entity.PostTag;
-import com.cnscud.blog.model.entity.Tag;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,20 +27,17 @@ import org.springframework.stereotype.Service;
 public class AdminPostService {
     private final PostMapper postMapper;
     private final CategoryMapper categoryMapper;
-    private final TagMapper tagMapper;
     private final PostCategoryMapper postCategoryMapper;
     private final PostTagMapper postTagMapper;
 
     public AdminPostService(
         PostMapper postMapper,
         CategoryMapper categoryMapper,
-        TagMapper tagMapper,
         PostCategoryMapper postCategoryMapper,
         PostTagMapper postTagMapper
     ) {
         this.postMapper = postMapper;
         this.categoryMapper = categoryMapper;
-        this.tagMapper = tagMapper;
         this.postCategoryMapper = postCategoryMapper;
         this.postTagMapper = postTagMapper;
     }
@@ -203,34 +198,31 @@ public class AdminPostService {
         if (relations.isEmpty()) {
             return Map.of();
         }
-        Set<Long> tagIds = relations.stream().map(PostTag::getTagId).collect(Collectors.toSet());
-        Map<Long, String> tagNames = tagMapper.selectList(Wrappers.<Tag>lambdaQuery().in(Tag::getId, tagIds)).stream()
-            .collect(Collectors.toMap(Tag::getId, Tag::getName));
         return relations.stream()
             .sorted(Comparator.comparing(PostTag::getId))
             .collect(Collectors.groupingBy(
                 PostTag::getPostId,
                 LinkedHashMap::new,
-                Collectors.mapping(relation -> tagNames.get(relation.getTagId()), Collectors.filtering(Objects::nonNull, Collectors.toList()))
+                Collectors.mapping(PostTag::getTagName, Collectors.filtering(Objects::nonNull, Collectors.toList()))
             ));
-    }
-
-    private void syncCategories(Long postId, List<String> names) {
-        postCategoryMapper.delete(Wrappers.<PostCategory>lambdaQuery().eq(PostCategory::getPostId, postId));
-        for (Long categoryId : resolveCategoryIds(names)) {
-            PostCategory relation = new PostCategory();
-            relation.setPostId(postId);
-            relation.setCategoryId(categoryId);
-            postCategoryMapper.insert(relation);
-        }
     }
 
     private void syncTags(Long postId, List<String> names) {
         postTagMapper.delete(Wrappers.<PostTag>lambdaQuery().eq(PostTag::getPostId, postId));
-        for (Long tagId : resolveTagIds(names)) {
+        if (names == null || names.isEmpty()) {
+            return;
+        }
+        Set<String> normalizedNames = names.stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .filter(name -> !name.isBlank())
+            .collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+        LocalDateTime now = LocalDateTime.now();
+        for (String tagName : normalizedNames) {
             PostTag relation = new PostTag();
             relation.setPostId(postId);
-            relation.setTagId(tagId);
+            relation.setTagName(tagName);
+            relation.setCreatedAt(now);
             postTagMapper.insert(relation);
         }
     }
@@ -247,31 +239,6 @@ public class AdminPostService {
             Category category = categoryMapper.selectOne(Wrappers.<Category>lambdaQuery().eq(Category::getName, name.trim()));
             if (category != null) {
                 ids.add(category.getId());
-            }
-        }
-        return ids;
-    }
-
-    private List<Long> resolveTagIds(List<String> names) {
-        if (names == null || names.isEmpty()) {
-            return List.of();
-        }
-        List<Long> ids = new ArrayList<>();
-        for (String name : names) {
-            if (name == null || name.isBlank()) {
-                continue;
-            }
-            Tag tag = tagMapper.selectOne(Wrappers.<Tag>lambdaQuery().eq(Tag::getName, name.trim()));
-            if (tag == null) {
-                Tag created = new Tag();
-                created.setName(name.trim());
-                created.setSlug(slugify(name));
-                created.setCreatedAt(LocalDateTime.now());
-                created.setUpdatedAt(LocalDateTime.now());
-                tagMapper.insert(created);
-                ids.add(created.getId());
-            } else {
-                ids.add(tag.getId());
             }
         }
         return ids;
@@ -297,7 +264,14 @@ public class AdminPostService {
         return current != null ? current : LocalDateTime.now();
     }
 
-    private String slugify(String value) {
-        return value.trim().toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+    private void syncCategories(Long postId, List<String> names) {
+        postCategoryMapper.delete(Wrappers.<PostCategory>lambdaQuery().eq(PostCategory::getPostId, postId));
+        for (Long categoryId : resolveCategoryIds(names)) {
+            PostCategory relation = new PostCategory();
+            relation.setPostId(postId);
+            relation.setCategoryId(categoryId);
+            postCategoryMapper.insert(relation);
+        }
     }
+
 }
