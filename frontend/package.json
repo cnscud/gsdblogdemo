@@ -10,6 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@milkdown/kit": "^7.21.1",
+    "@milkdown/react": "^7.21.1",
+    "cherry-markdown": "^0.11.0",
     "next": "^15.3.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

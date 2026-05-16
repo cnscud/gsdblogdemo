@@ -1,8 +1,9 @@
 "use client";
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { CherryMarkdownEditor, type CherryMarkdownEditorHandle } from '../../../components/CherryMarkdownEditor';
 import { AdminLoadingShell, AdminNoticeBanner, AdminShell } from '../components';
 import { useAdminNotice } from '../useAdminNotice';
 import { useAdminSession } from '../useAdminSession';
@@ -24,6 +25,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const router = useRouter();
   const [form, setForm] = useState<AdminPostCommand>(emptyForm);
   const [submitting, setSubmitting] = useState<null | 'draft' | 'published'>(null);
+  const markdownEditorRef = useRef<CherryMarkdownEditorHandle | null>(null);
   const { notice, showError, showSuccess } = useAdminNotice();
   const { ready } = useAdminSession();
   const title = useMemo(() => (mode === 'create' ? '新建文章' : '编辑文章'), [mode]);
@@ -55,7 +57,8 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     const normalizedSlug = form.slug?.trim() ?? '';
     const normalizedDescription = form.description?.trim() ?? '';
     const normalizedAuthor = form.author.trim();
-    const normalizedMarkdown = form.markdownContent.trim();
+    const currentMarkdown = markdownEditorRef.current?.getMarkdown() ?? form.markdownContent;
+    const normalizedMarkdown = currentMarkdown.trim();
 
     if (!normalizedTitle) {
       showError('文章标题不能为空。');
@@ -122,10 +125,6 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     setForm({ ...form, author: value });
   }
 
-  function handleMarkdownChange(value: string) {
-    setForm({ ...form, markdownContent: value });
-  }
-
   function handleCategoriesChange(value: string) {
     setForm({ ...form, categories: splitList(value) });
   }
@@ -153,33 +152,16 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
 
       {notice ? <AdminNoticeBanner tone={notice.tone} message={notice.message} /> : null}
 
-      <section className="admin-editor-layout">
-        <div className="admin-card admin-editor-main">
-          <div className="admin-form-field">
-            <label>标题</label>
-            <input value={form.title} onChange={(event) => handleTitleChange(event.target.value)} placeholder="请输入文章标题" />
-          </div>
-          <div className="admin-form-field">
-            <label>描述</label>
-            <textarea rows={3} value={form.description ?? ''} onChange={(event) => handleDescriptionChange(event.target.value)} placeholder="请输入摘要，前台列表会优先展示这里的内容" />
-          </div>
-          <div className="admin-form-grid">
-            <div className="admin-form-field">
-              <label>分类（逗号分隔）</label>
-              <input value={form.categories.join(', ')} onChange={(event) => handleCategoriesChange(event.target.value)} placeholder="例如：MySQL, Spring Boot" />
-            </div>
-            <div className="admin-form-field">
-              <label>标签（逗号分隔）</label>
-              <input value={form.tags.join(', ')} onChange={(event) => handleTagsChange(event.target.value)} placeholder="例如：索引, 调优" />
-            </div>
-          </div>
-          <div className="admin-form-field">
-            <label>Markdown 正文</label>
-            <textarea className="admin-markdown-editor" value={form.markdownContent} onChange={(event) => handleMarkdownChange(event.target.value)} placeholder="# 在这里开始写正文" />
-          </div>
+      <section className="admin-card admin-form-stack admin-editor-main">
+        <div className="admin-form-field">
+          <label>标题</label>
+          <input value={form.title} onChange={(event) => handleTitleChange(event.target.value)} placeholder="请输入文章标题" />
         </div>
-
-        <aside className="admin-card admin-editor-sidebar">
+        <div className="admin-form-field">
+          <label>描述</label>
+          <textarea rows={3} value={form.description ?? ''} onChange={(event) => handleDescriptionChange(event.target.value)} placeholder="请输入摘要，前台列表会优先展示这里的内容" />
+        </div>
+        <div className="admin-form-grid">
           <div className="admin-form-field">
             <label>Slug</label>
             <input value={form.slug ?? ''} onChange={(event) => handleSlugChange(event.target.value)} placeholder="例如：mysql-index-notes" />
@@ -188,11 +170,26 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
           <div className="admin-form-field">
             <label>作者</label>
             <input value={form.author} onChange={(event) => handleAuthorChange(event.target.value)} placeholder="请输入作者名" />
+            <div className="admin-table-subtle">用于前台详情页和文章元信息展示。</div>
           </div>
-          <div className="admin-helper-box">
-            图片可通过 <Link href="/admin/images">图片资源页</Link> 上传并复制 Markdown 片段，再粘贴到正文中。
+        </div>
+        <div className="admin-form-grid">
+          <div className="admin-form-field">
+            <label>分类（逗号分隔）</label>
+            <input value={form.categories.join(', ')} onChange={(event) => handleCategoriesChange(event.target.value)} placeholder="例如：MySQL, Spring Boot" />
           </div>
-        </aside>
+          <div className="admin-form-field">
+            <label>标签（逗号分隔）</label>
+            <input value={form.tags.join(', ')} onChange={(event) => handleTagsChange(event.target.value)} placeholder="例如：索引, 调优" />
+          </div>
+        </div>
+        <div className="admin-helper-box">
+          图片可通过 <Link href="/admin/images">图片资源页</Link> 上传并复制 Markdown 片段，再粘贴到正文中。
+        </div>
+        <div className="admin-form-field">
+          <label>Markdown 正文</label>
+          <CherryMarkdownEditor ref={markdownEditorRef} value={form.markdownContent} />
+        </div>
       </section>
     </AdminShell>
   );
