@@ -104,7 +104,7 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
             defaultModel: 'edit&preview',
           },
           toolbars: {
-            toolbar: ['bold', 'italic', '|', 'header'],
+            toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link'],
           },
         });
       })
