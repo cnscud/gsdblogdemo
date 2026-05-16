@@ -232,4 +232,53 @@ const value = 1;
     expect(document.querySelector('.heading-anchor')).not.toBeNull();
     expect(screen.getByAltText('alt').getAttribute('src')).toBe('https://example.com/a.png');
   });
+
+  it('supports image width and height from query params', () => {
+    render(<MarkdownProse markdown={'![sized](/uploads/example.png?width=320&height=180)'} />);
+
+    const image = screen.getByAltText('sized');
+    expect(image.getAttribute('src')).toBe('/uploads/example.png?width=320&height=180');
+    expect(image.getAttribute('width')).toBe('320');
+    expect(image.getAttribute('height')).toBe('180');
+  });
+
+  it('supports Cherry image meta in alt text', () => {
+    render(<MarkdownProse markdown={'![felix-001-avatar-fixed #370px #370px #B #S #R #center](/uploads/example.jpg)'} />);
+
+    const image = screen.getByAltText('felix-001-avatar-fixed');
+    expect(image.getAttribute('src')).toBe('/uploads/example.jpg');
+    expect(image.getAttribute('width')).toBe('370');
+    expect(image.getAttribute('height')).toBe('370');
+    expect(image.className).toContain('markdown-prose-image-border');
+    expect(image.className).toContain('markdown-prose-image-shadow');
+    expect(image.className).toContain('markdown-prose-image-radius');
+    expect(image.className).toContain('markdown-prose-image-center');
+    expect(screen.getByText('felix-001-avatar-fixed')).not.toBeNull();
+    expect((screen.getByText('felix-001-avatar-fixed') as HTMLElement).style.textAlign).toBe('center');
+  });
+
+  it('supports Cherry width percent and float alignment', () => {
+    render(<MarkdownProse markdown={'![float-demo #75% #left](/uploads/example.jpg)'} />);
+
+    const image = screen.getByAltText('float-demo');
+    expect(image.className).toContain('markdown-prose-image-left');
+    expect((image as HTMLElement).style.width).toBe('75%');
+    expect((image as HTMLElement).style.float).toBe('left');
+  });
+
+  it('supports Cherry float-left and float-right markers', () => {
+    render(
+      <>
+        <MarkdownProse markdown={'![float-left-demo #240px #float-left](/uploads/example-left.jpg)'} />
+        <MarkdownProse markdown={'![float-right-demo #240px #float-right](/uploads/example-right.jpg)'} />
+      </>
+    );
+
+    const leftImage = screen.getByAltText('float-left-demo');
+    const rightImage = screen.getByAltText('float-right-demo');
+    expect(leftImage.className).toContain('markdown-prose-image-float-left');
+    expect((leftImage as HTMLElement).style.float).toBe('left');
+    expect(rightImage.className).toContain('markdown-prose-image-float-right');
+    expect((rightImage as HTMLElement).style.float).toBe('right');
+  });
 });

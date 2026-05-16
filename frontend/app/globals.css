@@ -2473,10 +2473,97 @@ input {
   color: var(--ql-text);
   font-size: 18px;
   line-height: 1.95;
+  overflow-wrap: anywhere;
+}
+
+.markdown-prose::after {
+  content: '';
+  display: block;
+  clear: both;
 }
 
 .markdown-prose p {
   margin: 0 0 18px;
+}
+
+.markdown-prose p::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.markdown-prose-image {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-prose img.markdown-prose-image-left,
+.markdown-prose img.markdown-prose-image-right,
+.markdown-prose img.markdown-prose-image-float-left,
+.markdown-prose img.markdown-prose-image-float-right {
+  max-width: min(100%, 420px);
+  margin-top: 10px;
+  margin-bottom: 16px;
+}
+
+.markdown-prose img.markdown-prose-image-left,
+.markdown-prose img.markdown-prose-image-float-left {
+  margin-left: 0;
+  margin-right: 18px;
+}
+
+.markdown-prose img.markdown-prose-image-right,
+.markdown-prose img.markdown-prose-image-float-right {
+  margin-left: 18px;
+  margin-right: 0;
+}
+
+.markdown-prose img.markdown-prose-image-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.markdown-prose img.markdown-prose-image-border {
+  border: 1px solid #dbe3f0;
+}
+
+.markdown-prose img.markdown-prose-image-shadow {
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+}
+
+.markdown-prose img.markdown-prose-image-radius {
+  border-radius: 18px;
+}
+
+.markdown-prose p > span[style] {
+  display: block;
+  max-width: 100%;
+}
+
+.markdown-prose p > span[style]::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.markdown-prose p > span[style] > img,
+.markdown-prose p > span[style] img,
+.markdown-prose p > span[style] > span {
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  .markdown-prose img.markdown-prose-image-left,
+  .markdown-prose img.markdown-prose-image-right,
+  .markdown-prose img.markdown-prose-image-float-left,
+  .markdown-prose img.markdown-prose-image-float-right {
+    float: none !important;
+    display: block !important;
+    max-width: 100%;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
 }
 
 .markdown-prose h2,

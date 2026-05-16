@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { uploadAdminImage } from '../lib/api/adminImages';
 
 type CherryMarkdownEditorProps = {
   value: string;
@@ -15,6 +16,46 @@ type CherryCtor = new (options: Record<string, unknown>) => {
   getMarkdown: () => string;
   destroy: () => void;
 };
+
+function imageAlt(file: File) {
+  const name = file.name.replace(/\.[^.]+$/, '').trim();
+  return name || '图片';
+}
+
+async function uploadImageToMarkdown(file: File) {
+  const image = await uploadAdminImage(file);
+  return {
+    url: image.url,
+    alt: imageAlt(file),
+  };
+}
+
+function createFileUploadHandler() {
+  return (file: File, callback: (url: string, params?: Record<string, unknown>) => void) => {
+    void uploadImageToMarkdown(file)
+      .then(({ url, alt }) => {
+        callback(url, { name: alt });
+      })
+      .catch((error) => {
+        console.error('Cherry image upload failed:', error);
+      });
+  };
+}
+
+function createFileUploadMultiHandler() {
+  return (files: File[], callback: (items: Array<{ url: string; params?: Record<string, unknown> }>) => void) => {
+    void Promise.all(files.map((file) => uploadImageToMarkdown(file)))
+      .then((items) => {
+        callback(items.map(({ url, alt }) => ({ url, params: { name: alt } })));
+      })
+      .catch((error) => {
+        console.error('Cherry image upload failed:', error);
+      });
+  };
+}
+
+const fileUpload = createFileUploadHandler();
+const fileUploadMulti = createFileUploadMultiHandler();
 
 declare global {
   interface Window {
@@ -104,7 +145,11 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
             defaultModel: 'edit&preview',
           },
           toolbars: {
-            toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link'],
+            toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
+          },
+          fileUpload,
+          callback: {
+            fileUploadMulti,
           },
         });
       })
