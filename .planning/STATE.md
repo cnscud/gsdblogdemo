@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: phase_04_baseline_complete
-stopped_at: Phase 04 admin management and metrics executed to runtime-verified baseline
-last_updated: "2026-05-13T14:30:00+08:00"
-last_activity: 2026-05-13 -- Phase 04 executed through admin CRUD, settings, links, metrics and image upload baseline
+status: phase_05_rich_editing_baseline_complete
+stopped_at: Phase 05 rich editing polish baseline completed with Cherry formalized and image rendering stabilized
+last_updated: "2026-05-17T17:40:00+08:00"
+last_activity: 2026-05-17 -- Phase 05 completed Cherry primary editor stabilization, image upload integration, and validated Cherry image parameter rendering subset
 progress:
   total_phases: 5
-  completed_phases: 4
-  total_plans: 12
-  completed_plans: 12
-  percent: 80
+  completed_phases: 5
+  total_plans: 14
+  completed_plans: 14
+  percent: 100
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-10)
 
 **Core value:** 作者可以稳定、高效地发布和管理 Markdown 博文，读者可以清晰、顺畅地浏览文章内容。
-**Current focus:** Phase 04 — admin-management-and-metrics (runtime verified baseline)
+**Current focus:** Phase 05 — rich-editing-polish (baseline complete)
 
 ## Current Position
 
-Phase: 04 (admin-management-and-metrics) — BASELINE COMPLETE
-Plan: 4 of 4
-Status: Phase 04 admin posts, settings, links, metrics wiring, image upload, and import baseline delivered
-Last activity: 2026-05-13 -- Finalized Phase 04 runtime-verified admin management and metrics baseline
+Phase: 05 (rich-editing-polish) — BASELINE COMPLETE
+Plan: 2 of 2
+Status: Phase 05 Cherry formal editor path, lifecycle stability, and validated Cherry image rendering subset delivered
+Last activity: 2026-05-17 -- Finalized Phase 05 Cherry-based rich editing baseline and frontend image rendering stability
 
-Progress: [████████░░] 80%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -78,7 +78,6 @@ None yet.
 
 ### Blockers/Concerns
 
-- 富文本编辑器仍留待 Phase 5，当前后台编辑体验仍以 Markdown 文本输入为主
 - 测试隔离从共享开发库迁出后已有改进，但后续若继续扩大后台测试范围，仍建议进一步收敛到更强隔离方案
 - 图片上传首版允许孤儿文件存在，后续如需治理可在后台资源管理中继续增强
 
@@ -96,6 +95,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-05-13 14:30
-Stopped at: Phase 04 runtime verification completed
-Resume file: .planning/phases/04-admin-management-and-metrics/04-SUMMARY.md
+Last session: 2026-05-17 17:40
+Stopped at: Phase 05 rich editing polish baseline completed
+Resume file: .planning/phases/05-rich-editing-polish/05-02-SUMMARY.md
