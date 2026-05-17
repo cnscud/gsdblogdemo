@@ -17,6 +17,8 @@ type CherryImageMeta = {
   className?: string;
 };
 
+const CHERRY_META_TOKEN = /^#(?:\d+(?:px)?|\d+(?:\.\d+)?%|center|left|right|float-left|float-right|B|S|R)$/i;
+
 function safeHref(href?: string | null) {
   if (!href) {
     return '#';
@@ -66,8 +68,12 @@ function parseCherryImageMeta(alt?: string | null): CherryImageMeta {
     return { alt };
   }
 
-  const plainAlt = tokens.slice(0, metaStart).join(' ');
   const metaTokens = tokens.slice(metaStart);
+  if (metaTokens.some((token) => !CHERRY_META_TOKEN.test(token))) {
+    return { alt };
+  }
+
+  const plainAlt = tokens.slice(0, metaStart).join(' ');
   const sizeTokens = metaTokens.filter((token) => /^#(?:\d+(?:px)?|\d+(?:\.\d+)?%)$/i.test(token));
   const widthToken = sizeTokens[0];
   const heightToken = sizeTokens[1];
@@ -103,7 +109,8 @@ function imageProps(src?: string | null, alt?: string | null) {
   }
 
   try {
-    const url = src.startsWith('/')
+    const isSiteRelative = src.startsWith('/') && !src.startsWith('//');
+    const url = isSiteRelative
       ? new URL(src, 'https://blog.cnscud.com')
       : new URL(src);
     const width = cherryMeta.width ?? parseImageDimension(url.searchParams.get('width'));
@@ -113,7 +120,7 @@ function imageProps(src?: string | null, alt?: string | null) {
     const cleanSrc = `${url.pathname}${url.search}${url.hash}`;
 
     return {
-      src: src.startsWith('/') ? cleanSrc : url.toString(),
+      src: isSiteRelative ? cleanSrc : url.toString(),
       alt: cherryMeta.alt,
       width,
       height,
@@ -168,7 +175,7 @@ function proseImageElementStyle(width?: number, height?: number, className?: str
 }
 
 function hasCherryImageMeta(alt?: string | null) {
-  return Boolean(alt && /\s#/.test(alt));
+  return Boolean(alt && /\s#/.test(alt) && parseCherryImageMeta(alt).alt !== alt);
 }
 
 function renderMarkdownImage(src?: string | null, alt?: string | null) {

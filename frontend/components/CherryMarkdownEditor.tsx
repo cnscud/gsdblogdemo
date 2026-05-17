@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { uploadAdminImage } from '../lib/api/adminImages';
 
 type CherryMarkdownEditorProps = {
@@ -34,7 +34,12 @@ function normalizeMarkdown(value: string) {
 
 function imageAlt(file: File) {
   const name = file.name.replace(/\.[^.]+$/, '').trim();
-  return name || '图片';
+  const sanitized = name
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/[\[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return sanitized || '图片';
 }
 
 async function uploadImageToMarkdown(file: File) {
@@ -45,6 +50,13 @@ async function uploadImageToMarkdown(file: File) {
   };
 }
 
+function notifyUploadFailure(error: unknown) {
+  console.error('Cherry image upload failed:', error);
+  if (typeof window !== 'undefined') {
+    window.alert('图片上传失败，请稍后重试。');
+  }
+}
+
 function createFileUploadHandler() {
   return (file: File, callback: (url: string, params?: Record<string, unknown>) => void) => {
     void uploadImageToMarkdown(file)
@@ -52,7 +64,7 @@ function createFileUploadHandler() {
         callback(url, { name: alt });
       })
       .catch((error) => {
-        console.error('Cherry image upload failed:', error);
+        notifyUploadFailure(error);
       });
   };
 }
@@ -64,7 +76,7 @@ function createFileUploadMultiHandler() {
         callback(items.map(({ url, alt }) => ({ url, params: { name: alt } })));
       })
       .catch((error) => {
-        console.error('Cherry image upload failed:', error);
+        notifyUploadFailure(error);
       });
   };
 }
@@ -84,6 +96,10 @@ function loadStyle() {
   document.head.appendChild(link);
 }
 
+function markScriptState(script: HTMLScriptElement, key: 'loaded' | 'failed') {
+  script.dataset[key] = 'true';
+}
+
 function loadScript() {
   return new Promise<void>((resolve, reject) => {
     if (window.Cherry) {
@@ -94,36 +110,55 @@ function loadScript() {
     const scriptId = 'cherry-editor-script';
     const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
     if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('failed to load Cherry script')), { once: true });
-      return;
+      const alreadyFinished = existing.dataset.loaded === 'true' || existing.dataset.failed === 'true';
+      if (alreadyFinished && !window.Cherry) {
+        existing.remove();
+      } else {
+        existing.addEventListener('load', () => {
+          if (window.Cherry) {
+            resolve();
+            return;
+          }
+          reject(new Error('Cherry script loaded but window.Cherry is unavailable'));
+        }, { once: true });
+        existing.addEventListener('error', () => reject(new Error('failed to load Cherry script')), { once: true });
+        return;
+      }
     }
 
     const script = document.createElement('script');
     script.id = scriptId;
     script.src = '/editor-lab/cherry-markdown.js';
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('failed to load Cherry script'));
+    script.onload = () => {
+      markScriptState(script, 'loaded');
+      if (window.Cherry) {
+        resolve();
+        return;
+      }
+      reject(new Error('Cherry script loaded but window.Cherry is unavailable'));
+    };
+    script.onerror = () => {
+      markScriptState(script, 'failed');
+      reject(new Error('failed to load Cherry script'));
+    };
     document.body.appendChild(script);
   });
 }
 
 function ensureCherryResources() {
   if (!cherryResourcePromise) {
-    cherryResourcePromise = Promise.resolve().then(() => {
-      loadStyle();
-      return loadScript();
-    });
+    cherryResourcePromise = Promise.resolve()
+      .then(() => {
+        loadStyle();
+        return loadScript();
+      })
+      .catch((error) => {
+        cherryResourcePromise = null;
+        throw error;
+      });
   }
   return cherryResourcePromise;
-}
-
-function ensureRuntimeId(root: HTMLDivElement) {
-  if (!root.id) {
-    root.id = 'cherry-editor-runtime';
-  }
-  return root.id;
 }
 
 function createCherryOptions(rootId: string, value: string, onChange?: (value: string) => void) {
@@ -154,16 +189,19 @@ function shouldSyncEditor(editor: CherryInstance | null, nextValue: string) {
 }
 
 export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, CherryMarkdownEditorProps>(function CherryMarkdownEditor({ value, onChange }, ref) {
+  const generatedId = useId().replace(/:/g, '-');
+  const runtimeId = useMemo(() => `cherry-editor-runtime-${generatedId}`, [generatedId]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<CherryInstance | null>(null);
   const latestValueRef = useRef(value);
   const latestOnChangeRef = useRef(onChange);
+  const [resourceError, setResourceError] = useState(false);
 
   latestValueRef.current = value;
   latestOnChangeRef.current = onChange;
 
   useImperativeHandle(ref, () => ({
-    getMarkdown: () => editorRef.current?.getMarkdown() ?? '',
+    getMarkdown: () => editorRef.current?.getMarkdown() ?? latestValueRef.current,
   }), []);
 
   useEffect(() => {
@@ -180,9 +218,11 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
           return;
         }
 
+        setResourceError(false);
+
         if (!editorRef.current) {
           editorRef.current = new window.Cherry(
-            createCherryOptions(ensureRuntimeId(root), latestValueRef.current, (markdown) => {
+            createCherryOptions(runtimeId, latestValueRef.current, (markdown) => {
               latestOnChangeRef.current?.(markdown);
             })
           );
@@ -194,6 +234,7 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
         }
       })
       .catch((error) => {
+        setResourceError(true);
         console.error('Cherry editor mount failed:', error);
       });
 
@@ -202,7 +243,7 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
       editorRef.current?.destroy();
       editorRef.current = null;
     };
-  }, []);
+  }, [runtimeId]);
 
   useEffect(() => {
     if (shouldSyncEditor(editorRef.current, value)) {
@@ -210,5 +251,10 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
     }
   }, [value]);
 
-  return <div id="cherry-editor-runtime" ref={rootRef} className="cherry-shell" />;
+  return (
+    <>
+      {resourceError ? <div className="admin-notice admin-notice-error">编辑器资源加载失败，请刷新后重试。</div> : null}
+      <div id={runtimeId} ref={rootRef} className="cherry-shell" />
+    </>
+  );
 });

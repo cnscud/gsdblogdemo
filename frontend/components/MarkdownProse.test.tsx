@@ -209,9 +209,9 @@ after test body.
 
 after sample body.
 
-\`\`\`ts
+ts
 const value = 1;
-\`\`\`
+
 
 | A | B |
 |---|---|
@@ -219,7 +219,8 @@ const value = 1;
 
 - [x] done
 
-![alt](https://example.com/a.png)`;
+![alt](https://example.com/a.png)`
+      .replace(//g, '`');
 
     render(<MarkdownProse markdown={markdown} />);
 
@@ -280,5 +281,20 @@ const value = 1;
     expect((leftImage as HTMLElement).style.float).toBe('left');
     expect(rightImage.className).toContain('markdown-prose-image-float-right');
     expect((rightImage as HTMLElement).style.float).toBe('right');
+  });
+
+  it('does not treat arbitrary hash text in alt as Cherry meta', () => {
+    render(<MarkdownProse markdown={'![issue #123 screenshot](https://example.com/plain.png)'} />);
+
+    const image = screen.getByAltText('issue #123 screenshot');
+    expect(image.getAttribute('src')).toBe('https://example.com/plain.png');
+    expect(image.className).toBe('markdown-prose-image');
+  });
+
+  it('keeps protocol-relative image urls external', () => {
+    render(<MarkdownProse markdown={'![cdn image](//cdn.example.com/a.png)'} />);
+
+    const image = screen.getByAltText('cdn image');
+    expect(image.getAttribute('src')).toBe('//cdn.example.com/a.png');
   });
 });

@@ -25,32 +25,61 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const router = useRouter();
   const [form, setForm] = useState<AdminPostCommand>(emptyForm);
   const [submitting, setSubmitting] = useState<null | 'draft' | 'published'>(null);
+  const [loadingPost, setLoadingPost] = useState(mode === 'edit');
+  const [loadFailed, setLoadFailed] = useState(false);
   const markdownEditorRef = useRef<CherryMarkdownEditorHandle | null>(null);
   const { notice, showError, showSuccess } = useAdminNotice();
   const { ready } = useAdminSession();
   const title = useMemo(() => (mode === 'create' ? '新建文章' : '编辑文章'), [mode]);
 
   useEffect(() => {
-    if (!ready || mode !== 'edit' || !params?.id) {
+    if (!ready) {
       return;
     }
-    fetchAdminPost(params.id).then((post) => {
-      setForm((current) => ({
-        ...current,
-        slug: post.slug,
-        title: post.title,
-        description: post.description,
-        author: post.author,
-        status: post.status,
-        categories: post.categories,
-        tags: post.tags,
-        markdownContent: post.markdownContent,
-      }));
-    });
-  }, [mode, params?.id, ready]);
+
+    if (mode !== 'edit' || !params?.id) {
+      setLoadingPost(false);
+      setLoadFailed(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingPost(true);
+    setLoadFailed(false);
+
+    fetchAdminPost(params.id)
+      .then((post) => {
+        if (cancelled) {
+          return;
+        }
+        setForm({
+          slug: post.slug,
+          title: post.title,
+          description: post.description,
+          author: post.author,
+          status: post.status,
+          categories: post.categories,
+          tags: post.tags,
+          markdownContent: post.markdownContent,
+        });
+        setLoadingPost(false);
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        setLoadFailed(true);
+        setLoadingPost(false);
+        showError('文章加载失败，请刷新后重试。');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, params?.id, ready, showError]);
 
   async function submit(status: 'draft' | 'published') {
-    if (submitting) {
+    if (submitting || (mode === 'edit' && (loadingPost || loadFailed))) {
       return;
     }
 
@@ -59,7 +88,6 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     const normalizedDescription = form.description?.trim() ?? '';
     const normalizedAuthor = form.author.trim();
     const currentMarkdown = markdownEditorRef.current?.getMarkdown() ?? form.markdownContent;
-    const normalizedMarkdown = currentMarkdown.trim();
 
     if (!normalizedTitle) {
       showError('文章标题不能为空。');
@@ -71,7 +99,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       return;
     }
 
-    if (!normalizedMarkdown) {
+    if (!currentMarkdown.trim()) {
       showError('Markdown 正文不能为空。');
       return;
     }
@@ -87,7 +115,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       slug: normalizedSlug || null,
       description: normalizedDescription || null,
       author: normalizedAuthor,
-      markdownContent: normalizedMarkdown,
+      markdownContent: currentMarkdown,
       status,
     };
 
@@ -138,9 +166,11 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     setForm((current) => (current.markdownContent === value ? current : { ...current, markdownContent: value }));
   }
 
-  if (!ready) {
+  if (!ready || (mode === 'edit' && loadingPost)) {
     return <AdminLoadingShell />;
   }
+
+  const submitDisabled = submitting !== null || (mode === 'edit' && loadFailed);
 
   return (
     <AdminShell nav={[{ href: '/admin/posts', label: '文章管理' }, { href: '/admin/categories', label: '分类管理' }, { href: '/admin/settings', label: '站点配置' }, { href: '/admin/links', label: '自定义链接' }, { href: '/admin/images', label: '图片资源' }]}>
@@ -150,8 +180,8 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
           <p>在这里编辑 Markdown 正文，并决定保存草稿还是发布。</p>
         </div>
         <div className="admin-inline-actions">
-          <button type="button" className="admin-secondary-action" onClick={() => submit('draft')} disabled={submitting !== null}>{submitting === 'draft' ? '处理中...' : '转为草稿'}</button>
-          <button type="button" className="admin-primary-action-button" onClick={() => submit('published')} disabled={submitting !== null}>{submitting === 'published' ? '发布中...' : '发布文章'}</button>
+          <button type="button" className="admin-secondary-action" onClick={() => submit('draft')} disabled={submitDisabled}>{submitting === 'draft' ? '处理中...' : '转为草稿'}</button>
+          <button type="button" className="admin-primary-action-button" onClick={() => submit('published')} disabled={submitDisabled}>{submitting === 'published' ? '发布中...' : '发布文章'}</button>
         </div>
       </div>
 
