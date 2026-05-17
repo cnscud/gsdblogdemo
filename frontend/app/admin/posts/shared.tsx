@@ -135,6 +135,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       setSubmitting(null);
     }
   }
+
   function handleSlugChange(value: string) {
     setForm((current) => ({
       ...current,

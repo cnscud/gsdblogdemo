@@ -172,21 +172,28 @@ function ensureCherryResources() {
 }
 
 function createCherryOptions(rootId: string, value: string, onChange?: (value: string) => void) {
+  let instance: CherryInstance | null = null;
+
   return {
-    id: rootId,
-    value,
-    editor: {
-      defaultModel: 'edit&preview',
-    },
-    toolbars: {
-      toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
-    },
-    fileUpload,
-    callback: {
-      fileUploadMulti,
-      afterChange: (_html: string, markdown: string) => {
-        onChange?.(markdown);
+    options: {
+      id: rootId,
+      value,
+      editor: {
+        defaultModel: 'edit&preview',
       },
+      toolbars: {
+        toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
+      },
+      fileUpload,
+      callback: {
+        fileUploadMulti,
+        afterChange: () => {
+          onChange?.(instance?.getMarkdown() ?? value);
+        },
+      },
+    },
+    bind(instanceRef: CherryInstance) {
+      instance = instanceRef;
     },
   };
 }
@@ -232,11 +239,12 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
         setResourceError(false);
 
         if (!editorRef.current) {
-          editorRef.current = new window.Cherry(
-            createCherryOptions(runtimeId, latestValueRef.current, (markdown) => {
-              latestOnChangeRef.current?.(markdown);
-            })
-          );
+          const binding = createCherryOptions(runtimeId, latestValueRef.current, (markdown) => {
+            latestOnChangeRef.current?.(markdown);
+          });
+          const instance = new window.Cherry(binding.options);
+          binding.bind(instance);
+          editorRef.current = instance;
           return;
         }
 
