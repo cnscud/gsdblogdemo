@@ -9,7 +9,8 @@ type CherryMarkdownEditorProps = {
 };
 
 export type CherryMarkdownEditorHandle = {
-  getMarkdown: () => string;
+  getMarkdown: () => string | null;
+  isReady: () => boolean;
 };
 
 type CherryCtor = new (options: Record<string, unknown>) => CherryInstance;
@@ -53,7 +54,7 @@ async function uploadImageToMarkdown(file: File) {
 function notifyUploadFailure(error: unknown) {
   console.error('Cherry image upload failed:', error);
   if (typeof window !== 'undefined') {
-    window.alert('图片上传失败，请稍后重试。');
+    window.alert(error instanceof Error ? error.message : '图片上传失败，请稍后重试。');
   }
 }
 
@@ -71,12 +72,19 @@ function createFileUploadHandler() {
 
 function createFileUploadMultiHandler() {
   return (files: File[], callback: (items: Array<{ url: string; params?: Record<string, unknown> }>) => void) => {
-    void Promise.all(files.map((file) => uploadImageToMarkdown(file)))
-      .then((items) => {
-        callback(items.map(({ url, alt }) => ({ url, params: { name: alt } })));
-      })
-      .catch((error) => {
-        notifyUploadFailure(error);
+    void Promise.allSettled(files.map((file) => uploadImageToMarkdown(file)))
+      .then((results) => {
+        const successItems = results
+          .filter((result): result is PromiseFulfilledResult<{ url: string; alt: string }> => result.status === 'fulfilled')
+          .map(({ value }) => ({ url: value.url, params: { name: value.alt } }));
+
+        if (successItems.length > 0) {
+          callback(successItems);
+        }
+
+        if (results.some((result) => result.status === 'rejected')) {
+          notifyUploadFailure(new Error(successItems.length > 0 ? '部分图片上传失败' : '图片上传失败，请稍后重试。'));
+        }
       });
   };
 }
@@ -119,6 +127,7 @@ function loadScript() {
             resolve();
             return;
           }
+          existing.remove();
           reject(new Error('Cherry script loaded but window.Cherry is unavailable'));
         }, { once: true });
         existing.addEventListener('error', () => reject(new Error('failed to load Cherry script')), { once: true });
@@ -136,6 +145,7 @@ function loadScript() {
         resolve();
         return;
       }
+      script.remove();
       reject(new Error('Cherry script loaded but window.Cherry is unavailable'));
     };
     script.onerror = () => {
@@ -201,7 +211,8 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
   latestOnChangeRef.current = onChange;
 
   useImperativeHandle(ref, () => ({
-    getMarkdown: () => editorRef.current?.getMarkdown() ?? latestValueRef.current,
+    getMarkdown: () => editorRef.current?.getMarkdown() ?? null,
+    isReady: () => editorRef.current !== null,
   }), []);
 
   useEffect(() => {

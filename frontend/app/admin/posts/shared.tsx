@@ -87,7 +87,8 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     const normalizedSlug = form.slug?.trim() ?? '';
     const normalizedDescription = form.description?.trim() ?? '';
     const normalizedAuthor = form.author.trim();
-    const currentMarkdown = markdownEditorRef.current?.getMarkdown() ?? form.markdownContent;
+    const currentMarkdown = markdownEditorRef.current?.getMarkdown();
+    const effectiveMarkdown = currentMarkdown ?? form.markdownContent;
 
     if (!normalizedTitle) {
       showError('文章标题不能为空。');
@@ -99,7 +100,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       return;
     }
 
-    if (!currentMarkdown.trim()) {
+    if (!effectiveMarkdown.trim()) {
       showError('Markdown 正文不能为空。');
       return;
     }
@@ -115,7 +116,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       slug: normalizedSlug || null,
       description: normalizedDescription || null,
       author: normalizedAuthor,
-      markdownContent: currentMarkdown,
+      markdownContent: effectiveMarkdown,
       status,
     };
 
@@ -134,7 +135,6 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       setSubmitting(null);
     }
   }
-
   function handleSlugChange(value: string) {
     setForm((current) => ({
       ...current,
