@@ -1,21 +1,36 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { uploadAdminImage } from '../lib/api/adminImages';
 
 type CherryMarkdownEditorProps = {
   value: string;
+  onChange?: (value: string) => void;
 };
 
 export type CherryMarkdownEditorHandle = {
   getMarkdown: () => string;
 };
 
-type CherryCtor = new (options: Record<string, unknown>) => {
+type CherryCtor = new (options: Record<string, unknown>) => CherryInstance;
+
+type CherryInstance = {
   setValue: (value: string) => void;
   getMarkdown: () => string;
   destroy: () => void;
 };
+
+declare global {
+  interface Window {
+    Cherry?: CherryCtor;
+  }
+}
+
+let cherryResourcePromise: Promise<void> | null = null;
+
+function normalizeMarkdown(value: string) {
+  return value.replace(/\r\n/g, '\n');
+}
 
 function imageAlt(file: File) {
   const name = file.name.replace(/\.[^.]+$/, '').trim();
@@ -56,14 +71,6 @@ function createFileUploadMultiHandler() {
 
 const fileUpload = createFileUploadHandler();
 const fileUploadMulti = createFileUploadMultiHandler();
-
-declare global {
-  interface Window {
-    Cherry?: CherryCtor;
-  }
-}
-
-let cherryResourcePromise: Promise<void> | null = null;
 
 function loadStyle() {
   const styleId = 'cherry-editor-style';
@@ -112,13 +119,48 @@ function ensureCherryResources() {
   return cherryResourcePromise;
 }
 
-export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, CherryMarkdownEditorProps>(function CherryMarkdownEditor({ value }, ref) {
+function ensureRuntimeId(root: HTMLDivElement) {
+  if (!root.id) {
+    root.id = 'cherry-editor-runtime';
+  }
+  return root.id;
+}
+
+function createCherryOptions(rootId: string, value: string, onChange?: (value: string) => void) {
+  return {
+    id: rootId,
+    value,
+    editor: {
+      defaultModel: 'edit&preview',
+    },
+    toolbars: {
+      toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
+    },
+    fileUpload,
+    callback: {
+      fileUploadMulti,
+      afterChange: (_html: string, markdown: string) => {
+        onChange?.(markdown);
+      },
+    },
+  };
+}
+
+function shouldSyncEditor(editor: CherryInstance | null, nextValue: string) {
+  if (!editor) {
+    return false;
+  }
+  return normalizeMarkdown(editor.getMarkdown()) !== normalizeMarkdown(nextValue);
+}
+
+export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, CherryMarkdownEditorProps>(function CherryMarkdownEditor({ value, onChange }, ref) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const editorRef = useRef<{
-    setValue: (value: string) => void;
-    getMarkdown: () => string;
-    destroy: () => void;
-  } | null>(null);
+  const editorRef = useRef<CherryInstance | null>(null);
+  const latestValueRef = useRef(value);
+  const latestOnChangeRef = useRef(onChange);
+
+  latestValueRef.current = value;
+  latestOnChangeRef.current = onChange;
 
   useImperativeHandle(ref, () => ({
     getMarkdown: () => editorRef.current?.getMarkdown() ?? '',
@@ -134,24 +176,22 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
 
     void ensureCherryResources()
       .then(() => {
-        if (disposed || !root || !window.Cherry) {
+        if (disposed || !window.Cherry) {
           return;
         }
 
-        editorRef.current = new window.Cherry({
-          id: root.id,
-          value,
-          editor: {
-            defaultModel: 'edit&preview',
-          },
-          toolbars: {
-            toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
-          },
-          fileUpload,
-          callback: {
-            fileUploadMulti,
-          },
-        });
+        if (!editorRef.current) {
+          editorRef.current = new window.Cherry(
+            createCherryOptions(ensureRuntimeId(root), latestValueRef.current, (markdown) => {
+              latestOnChangeRef.current?.(markdown);
+            })
+          );
+          return;
+        }
+
+        if (shouldSyncEditor(editorRef.current, latestValueRef.current)) {
+          editorRef.current.setValue(latestValueRef.current);
+        }
       })
       .catch((error) => {
         console.error('Cherry editor mount failed:', error);
@@ -162,6 +202,12 @@ export const CherryMarkdownEditor = forwardRef<CherryMarkdownEditorHandle, Cherr
       editorRef.current?.destroy();
       editorRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    if (shouldSyncEditor(editorRef.current, value)) {
+      editorRef.current?.setValue(value);
+    }
   }, [value]);
 
   return <div id="cherry-editor-runtime" ref={rootRef} className="cherry-shell" />;

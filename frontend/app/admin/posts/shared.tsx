@@ -35,7 +35,8 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       return;
     }
     fetchAdminPost(params.id).then((post) => {
-      setForm({
+      setForm((current) => ({
+        ...current,
         slug: post.slug,
         title: post.title,
         description: post.description,
@@ -44,7 +45,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
         categories: post.categories,
         tags: post.tags,
         markdownContent: post.markdownContent,
-      });
+      }));
     });
   }, [mode, params?.id, ready]);
 
@@ -107,30 +108,34 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   }
 
   function handleSlugChange(value: string) {
-    setForm({
-      ...form,
+    setForm((current) => ({
+      ...current,
       slug: value.toLowerCase().replace(/\s+/g, '-'),
-    });
+    }));
   }
 
   function handleTitleChange(value: string) {
-    setForm({ ...form, title: value });
+    setForm((current) => ({ ...current, title: value }));
   }
 
   function handleDescriptionChange(value: string) {
-    setForm({ ...form, description: value });
+    setForm((current) => ({ ...current, description: value }));
   }
 
   function handleAuthorChange(value: string) {
-    setForm({ ...form, author: value });
+    setForm((current) => ({ ...current, author: value }));
   }
 
   function handleCategoriesChange(value: string) {
-    setForm({ ...form, categories: splitList(value) });
+    setForm((current) => ({ ...current, categories: splitList(value) }));
   }
 
   function handleTagsChange(value: string) {
-    setForm({ ...form, tags: splitList(value) });
+    setForm((current) => ({ ...current, tags: splitList(value) }));
+  }
+
+  function handleMarkdownChange(value: string) {
+    setForm((current) => (current.markdownContent === value ? current : { ...current, markdownContent: value }));
   }
 
   if (!ready) {
@@ -188,7 +193,7 @@ export function AdminPostEditorPage({ mode }: { mode: 'create' | 'edit' }) {
         </div>
         <div className="admin-form-field">
           <label>Markdown 正文</label>
-          <CherryMarkdownEditor ref={markdownEditorRef} value={form.markdownContent} />
+          <CherryMarkdownEditor ref={markdownEditorRef} value={form.markdownContent} onChange={handleMarkdownChange} />
         </div>
       </section>
     </AdminShell>
