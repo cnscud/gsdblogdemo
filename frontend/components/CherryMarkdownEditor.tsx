@@ -182,7 +182,7 @@ function createCherryOptions(rootId: string, value: string, onChange?: (value: s
         defaultModel: 'edit&preview',
       },
       toolbars: {
-        toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image'],
+        toolbar: ['bold', 'italic', 'strikethrough', '|', 'header', 'list', 'code', 'link', 'image', 'togglePreview'],
       },
       fileUpload,
       callback: {
